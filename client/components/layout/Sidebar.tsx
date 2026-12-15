@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import { CalendarDays, CalendarRange, Hash, Inbox } from "lucide-react";
-import { projects } from "@/src/lib/mock-data";
+import { projects } from "@/lib/mock-data";
 
 const navItems = [
   { href: "/inbox", label: "Inbox", icon: Inbox },
@@ -13,6 +13,8 @@ const navItems = [
 ];
 
 export default function Sidebar() {
+
+  // 'usePathname' reads the browser's current URL, so this component must run on the client.
   const pathname = usePathname();
 
   const linkClass = (href: string) =>
@@ -39,18 +41,16 @@ export default function Sidebar() {
           Projects
         </h2>
         <nav className="flex flex-col gap-1">
-          {projects
-            .filter((p) => !p.isInbox)
-            .map((project) => (
-              <Link
-                key={project.id}
-                href={`/projects/${project.id}`}
-                className={linkClass(`/projects/${project.id}`)}
-              >
-                <Hash size={18} style={{ color: project.color }} />
-                {project.name}
-              </Link>
-            ))}
+          {
+            projects
+              .filter((p) => !p.isInbox)
+              .map((project) => (
+                // Link: navigates without a full page reload.
+                <Link key= {project.id} href={`/projects/${project.id}`} className={linkClass(`/projects/${project.id}`)} >
+                  <Hash size={18} style={{ color: project.color }} />
+                </Link>
+              ))
+            }
         </nav>
       </div>
     </aside>
