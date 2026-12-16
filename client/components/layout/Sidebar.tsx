@@ -48,6 +48,7 @@ export default function Sidebar() {
                 // Link: navigates without a full page reload.
                 <Link key= {project.id} href={`/projects/${project.id}`} className={linkClass(`/projects/${project.id}`)} >
                   <Hash size={18} style={{ color: project.color }} />
+                  {project.name}
                 </Link>
               ))
             }
