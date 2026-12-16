@@ -68,6 +68,6 @@ export default function TaskItem({ task, onToggle, onDelete }: TaskItemProps) {
         <Trash2 size={16} />
       </button>
     </li>
-    
+
   );
 }
