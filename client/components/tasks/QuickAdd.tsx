@@ -8,41 +8,41 @@ interface QuickAddProps {
   onAdd: (title: string, priority: Priority, dueDate: string | null) => void;
 }
 
-export default function QuickAdd({onAdd}: QuickAddProps){
-    const [isOpen, setIsOpen] = useState(false);
-    const [title, setTitle] = useState("");
-    const [priority, setPriority] = useState<Priority>(4);
-    const [date, setDate] = useState("");
+export default function QuickAdd({ onAdd }: QuickAddProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [title, setTitle] = useState("");
+  const [priority, setPriority] = useState<Priority>(4);
+  const [date, setDate] = useState("");
 
-    function reset(){
-        setIsOpen(false)
-        setTitle('')
-        setPriority(4)
-        setDate('')
-    }
+  function reset() {
+    setTitle("");
+    setPriority(4);
+    setDate("");
+    setIsOpen(false);
+  }
 
-    function handleSubmit(e: React.FormEvent){
-        e.preventDefault()
-        const trimmed = title.trim();
-        if (!trimmed) return;
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault(); // stop the browser's default full-page form submit
+    const trimmed = title.trim();
+    if (!trimmed) return;
 
-        const dueDate = date ? new Date(`${date}T00:00:00`).toISOString() : null;
-        onAdd(trimmed, priority, dueDate);
-        reset();
-    }
+    const dueDate = date ? new Date(`${date}T00:00:00`).toISOString() : null;
+    onAdd(trimmed, priority, dueDate);
+    reset();
+  }
 
-    if (!isOpen) {
-        return (
-        <button
-            onClick={() => setIsOpen(true)}
-            className="mt-3 flex items-center gap-2 text-sm text-neutral-500 hover:text-red-600"
-        >
-            <Plus size={18} /> Add task
-        </button>
-        );
-    }
+  if (!isOpen) {
+    return (
+      <button
+        onClick={() => setIsOpen(true)}
+        className="mt-3 flex items-center gap-2 text-sm text-neutral-500 hover:text-red-600"
+      >
+        <Plus size={18} /> Add task
+      </button>
+    );
+  }
 
-     return (
+  return (
     <form onSubmit={handleSubmit} className="mt-3 rounded-lg border border-neutral-300 p-3">
       <input
         autoFocus
