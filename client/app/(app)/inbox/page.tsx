@@ -1,4 +1,5 @@
 import { tasks } from "@/lib/mock-data";
+import TaskList from "@/components/tasks/TasList";
 
 export default function InboxPage() {
 
@@ -8,16 +9,8 @@ export default function InboxPage() {
   return (
     <div>
       <h1 className="mb-6 text-2xl font-bold">Inbox</h1>
-      <ul className="flex flex-col gap-2">
-        {
-            InboxTasks.map((task)=> (
-                <li key={task.id} className="rounded-md border border-neutral-200 px-4 py-3 text-sm">
-                   {task.title} 
-                </li>
-            ))
-        }
-
-      </ul>
+      <TaskList projectId="p-inbox" initialTasks={InboxTasks} />
     </div>
   );
+
 }
