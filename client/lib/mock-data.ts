@@ -24,6 +24,12 @@ export const tasks: Task[] = [
     priority: 3, dueDate: null, completedAt: null,
     labels: [labels[1]],
   },
+   {
+    id: "t4", projectId: "p-inbox", sectionId: null, parentId: null,
+    title: "Complete School homework", description: "Computer, Maths, Chemistry",
+    priority: 2, dueDate: null, completedAt: null,
+    labels: [labels[0]],
+  },
   {
     id: "t3", projectId: "p1", sectionId: null, parentId: null,
     title: "Design homepage wireframe", description: "",
