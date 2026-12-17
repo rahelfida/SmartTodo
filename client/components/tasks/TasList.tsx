@@ -4,44 +4,22 @@ import { useState } from "react";
 import { Priority, Task } from "@/types";
 import TaskItem from "./TaskItem";
 import QuickAdd from "./QuickAdd";
+import { useLocalTasks } from "@/hooks/useLocalTasks";
 
 interface TaskListProps {
   initialTasks: Task[];
   projectId: string;
+  defaultDueDate?: string | null; // used when the user doesn't pick a date
 }
 
-export default function TaskList({ initialTasks, projectId }: TaskListProps) {
-  const [tasks, setTasks] = useState<Task[]>(initialTasks);
+export default function TaskList({ initialTasks, projectId, defaultDueDate = null }: TaskListProps) {
 
-  function addTask(title: string, priority: Priority, dueDate: string | null) {
-    const newTask: Task = {
-      id: crypto.randomUUID(),
-      projectId,
-      sectionId: null,
-      parentId: null,
-      title,
-      description: "",
-      priority,
-      dueDate,
-      completedAt: null,
-      labels: [],
-    };
-    setTasks((prev) => [...prev, newTask]);
-  }
+  const { tasks, addTask, toggleTask, deleteTask } = useLocalTasks(initialTasks)
 
-  function toggleTask(id: string) {
-    setTasks((prev) =>
-      prev.map((t) =>
-        t.id === id
-          ? { ...t, completedAt: t.completedAt ? null : new Date().toISOString() }
-          : t
-      )
-    );
+   function handleAdd(title: string, priority: Priority, dueDate: string | null) {
+    addTask({ title, priority, dueDate: dueDate ?? defaultDueDate, projectId });
   }
-
-  function deleteTask(id: string) {
-    setTasks((prev) => prev.filter((t) => t.id !== id));
-  }
+ 
 
   const openTasks = tasks.filter((t) => !t.completedAt);
   const doneTasks = tasks.filter((t) => t.completedAt);
@@ -57,7 +35,7 @@ export default function TaskList({ initialTasks, projectId }: TaskListProps) {
         ))}
       </ul>
 
-      <QuickAdd onAdd={addTask} />
+      <QuickAdd onAdd={handleAdd} />
 
       {doneTasks.length > 0 && (
         <section className="mt-10">
