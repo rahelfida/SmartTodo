@@ -8,6 +8,11 @@ export interface NewTaskInput {
   projectId: string;
 }
 
+/*
+    This is a custom React hook (useLocalTasks) that manages your to-do list state in memory
+    and exposes functions to add, toggle, and delete tasks.
+*/
+
 export function useLocalTasks(initialTasks: Task[]) {
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
 
