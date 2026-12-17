@@ -1,5 +1,11 @@
 import { Label, Project, Task } from "../types";
 
+function daysFromNow(n: number) {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return d.toISOString();
+}
+
 export const labels: Label[] = [
     { id: "l1", name: "work", color: "#3b82f6" },
   { id: "l2", name: "personal", color: "#10b981" },
@@ -34,5 +40,25 @@ export const tasks: Task[] = [
     id: "t3", projectId: "p1", sectionId: null, parentId: null,
     title: "Design homepage wireframe", description: "",
     priority: 2, dueDate: null, completedAt: null, labels: [],
+  },
+    {
+    id: "t4", projectId: "p1", sectionId: null, parentId: null,
+    title: "Send invoice to client", description: "",
+    priority: 1, dueDate: daysFromNow(-2), completedAt: null, labels: [labels[0]],
+  },
+  {
+    id: "t5", projectId: "p-inbox", sectionId: null, parentId: null,
+    title: "Book dentist appointment", description: "",
+    priority: 3, dueDate: daysFromNow(1), completedAt: null, labels: [labels[1]],
+  },
+  {
+    id: "t6", projectId: "p2", sectionId: null, parentId: null,
+    title: "Gym: leg day", description: "",
+    priority: 2, dueDate: daysFromNow(3), completedAt: null, labels: [],
+  },
+  {
+    id: "t7", projectId: "p1", sectionId: null, parentId: null,
+    title: "Review homepage mockups", description: "",
+    priority: 2, dueDate: daysFromNow(3), completedAt: null, labels: [labels[0]],
   },
 ]

@@ -20,7 +20,6 @@ export default function TaskList({ initialTasks, projectId, defaultDueDate = nul
     addTask({ title, priority, dueDate: dueDate ?? defaultDueDate, projectId });
   }
  
-
   const openTasks = tasks.filter((t) => !t.completedAt);
   const doneTasks = tasks.filter((t) => t.completedAt);
 
