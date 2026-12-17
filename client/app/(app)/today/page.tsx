@@ -4,7 +4,7 @@ import { todayTasks } from "@/lib/task-filters";
 
 // "Today" must be computed on each request, not frozen when the app is built.
 // We'll remove this once data comes from the API.
-// export const dynamic = "force-dynamic";
+export const dynamic = "force-dynamic";
 
 export default function TodayPage() {
   return (
