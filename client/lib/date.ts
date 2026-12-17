@@ -1,18 +1,34 @@
-function startOfDay(d: Date) {
+export function startOfDay(d: Date) {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
 
-export function formatDueDate(iso: string): { label: string; overdue: boolean } {
+// How many calendar days from today: 0 = today, 1 = tomorrow, -1 = yesterday
+export function daysFromToday(iso: string): number {
   const due = startOfDay(new Date(iso));
   const today = startOfDay(new Date());
+  return Math.round((due.getTime() - today.getTime()) / 86_400_000);
+}
 
-  // Calculates day difference between today & due date of the Task
-  const diffDays = Math.round((due.getTime() - today.getTime()) / 86_400_000);
+// "2026-12-17" in the user's LOCAL timezone, used for grouping tasks by day
+export function toDateKey(iso: string): string {
+  const d = new Date(iso);
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${mm}-${dd}`;
+}
+
+export function formatDueDate(iso: string): { label: string; overdue: boolean } {
+  const diffDays = daysFromToday(iso);
 
   let label: string;
   if (diffDays === 0) label = "Today";
   else if (diffDays === 1) label = "Tomorrow";
-  else label = due.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+  else
+    label = startOfDay(new Date(iso)).toLocaleDateString("en-US", {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+    });
 
   return { label, overdue: diffDays < 0 };
 }

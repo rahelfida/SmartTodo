@@ -14,13 +14,12 @@ const navItems = [
 
 export default function Sidebar() {
 
-  // 'usePathname' reads the browser's current URL, so this component must run on the client.
   const pathname = usePathname();
 
   const linkClass = (href: string) =>
     clsx(
       "flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
-      pathname === href
+      (pathname === href)
         ? "bg-red-50 font-medium text-red-600"
         : "text-neutral-700 hover:bg-neutral-200/60"
     );
