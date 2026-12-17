@@ -2,7 +2,7 @@ import UpcomingView from "@/components/tasks/UpcomingView";
 import { tasks } from "@/lib/mock-data";
 import { upcomingTasks } from "@/lib/task-filters";
 
-export const dynamic = "force-dynamic";
+ export const dynamic = "force-dynamic";
 
 export default function UpcomingPage() {
   return (
