@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
-import { CalendarDays, CalendarRange, Hash, Inbox } from "lucide-react";
+import { CalendarDays, CalendarRange, Hash, Inbox, LogOut } from "lucide-react";
 import { projects } from "@/lib/mock-data";
+import { useAuth } from "@/lib/auth-context";
 
 const navItems = [
   { href: "/inbox", label: "Inbox", icon: Inbox },
@@ -14,6 +15,7 @@ const navItems = [
 
 export default function Sidebar() {
 
+  const { user, logout } = useAuth();
   const pathname = usePathname();
 
   const linkClass = (href: string) =>
@@ -53,6 +55,18 @@ export default function Sidebar() {
             }
         </nav>
       </div>
+
+      <div className="mt-auto flex items-center justify-between border-t border-neutral-200 px-3 pt-3">
+  <span className="truncate text-sm text-neutral-700">{user?.name}</span>
+  <button
+    onClick={logout}
+    aria-label="Log out"
+    className="text-neutral-500 hover:text-red-600"
+  >
+    <LogOut size={16} />
+  </button>
+</div>
+
     </aside>
   );
 }
