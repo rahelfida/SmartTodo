@@ -12,5 +12,5 @@
       "node"
     ]
   },
-  "include": ["src", "prisma.config.ts"]
+  "include": ["src", "prisma7.config.ts"]
 }
