@@ -1,5 +1,11 @@
 export type Priority = 1 | 2 | 3 | 4
 
+export interface User {
+  id: string;
+  name: string;
+  email: string
+}
+
 export interface Label {
   id: string;
   name: string;
