@@ -11,7 +11,7 @@ import { useAuth } from "@/lib/auth-context";
 import { LoginInput, loginSchema } from "@/lib/validation";
 
 export default function LoginPage() {
-  const router = useRouter();
+ // const router = useRouter();
   const { login } = useAuth();
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -25,7 +25,7 @@ export default function LoginPage() {
     setServerError(null);
     try {
       await login(values);
-      router.push("/inbox");
+     // router.push("/inbox");
     } catch (err) {
       setServerError(
         err instanceof ApiError ? err.message : "Something went wrong. Please try again."

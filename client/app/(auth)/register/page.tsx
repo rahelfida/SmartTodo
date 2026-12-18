@@ -11,7 +11,7 @@ import { useAuth } from "@/lib/auth-context";
 import { RegisterInput, registerSchema } from "@/lib/validation";
 
 export default function RegisterPage() {
-  const router = useRouter();
+ // const router = useRouter();
   const { register: signUp } = useAuth();
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -25,7 +25,7 @@ export default function RegisterPage() {
     setServerError(null);
     try {
       await signUp({ name: values.name, email: values.email, password: values.password });
-      router.push("/inbox");
+      //router.push("/inbox");
     } catch (err) {
       setServerError(
         err instanceof ApiError ? err.message : "Something went wrong. Please try again."
