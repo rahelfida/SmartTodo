@@ -1,30 +1,38 @@
 "use client";
 
-import { useState } from "react";
-import { Priority, Task } from "@/types";
-import TaskItem from "./TaskItem";
+import { Priority } from "@/types";
+import { useTasks } from "@/hooks/useTasks";
+import { ViewName, views } from "@/lib/task-views";
 import QuickAdd from "./QuickAdd";
-import { useLocalTasks } from "@/hooks/useLocalTasks";
+import { ActionError, TasksError, TasksLoading } from "./TaskStates";
+import TaskItem from "./TaskItem";
 
-interface TaskListProps {
-  initialTasks: Task[];
-  projectId: string;
-  defaultDueDate?: string | null; // used when the user doesn't pick a date
-}
+export default function TaskList({ view: viewName }: { view: ViewName }) {
+  const view = views[viewName];
+  const { tasks, isLoading, error, refetch, addTask, toggleTask, deleteTask, actionError } =
+    useTasks(view);
 
-export default function TaskList({ initialTasks, projectId, defaultDueDate = null }: TaskListProps) {
-
-  const { tasks, addTask, toggleTask, deleteTask } = useLocalTasks(initialTasks)
-
-   function handleAdd(title: string, priority: Priority, dueDate: string | null) {
-    addTask({ title, priority, dueDate: dueDate ?? defaultDueDate, projectId });
+  async function handleAdd(title: string, priority: Priority, dueDate: string | null) {
+    const defaults = view.newTask();
+    await addTask({
+      title,
+      priority,
+      dueDate: dueDate ?? defaults.dueDate, // a date picked by the user wins
+      projectId: defaults.projectId,
+    });
   }
- 
-  const openTasks = tasks.filter((t) => !t.completedAt);
-  const doneTasks = tasks.filter((t) => t.completedAt);
+
+  if (isLoading) return <TasksLoading />;
+  if (error) return <TasksError onRetry={() => refetch()} />;
+
+  const sorted = view.sort ? [...tasks].sort(view.sort) : tasks;
+  const openTasks = sorted.filter((t) => !t.completedAt);
+  const doneTasks = view.showCompleted ? sorted.filter((t) => t.completedAt) : [];
 
   return (
     <div>
+      {actionError && <ActionError />}
+
       {openTasks.length === 0 && (
         <p className="py-6 text-sm text-neutral-500">Nothing to do. Enjoy your day!</p>
       )}

@@ -1,0 +1,87 @@
+"use client";
+
+import { QueryKey, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/lib/auth-context";
+import * as tasksApi from "@/lib/tasks-api";
+import { TaskView } from "@/lib/task-views";
+import { Task } from "@/types";
+
+type Snapshot = [QueryKey, Task[] | undefined][];
+
+export function useTasks(view: TaskView) {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const userId = user?.id;
+
+  const allKey = ["tasks", userId] as const;            // every task list of this user
+  const listKey = [...allKey, view.key] as const;       // just this view
+
+  const query = useQuery({
+    queryKey: listKey,
+    queryFn: () => tasksApi.listTasks(view.getQuery()),
+    enabled: !!userId,
+  });
+
+  // Apply one change to every cached list (Inbox, Today, Upcoming) at once
+  function patchCaches(fn: (tasks: Task[]) => Task[]) {
+    qc.setQueriesData<Task[]>({ queryKey: allKey }, (old) => (old ? fn(old) : old));
+  }
+
+  async function takeSnapshot(): Promise<Snapshot> {
+    await qc.cancelQueries({ queryKey: allKey }); // stop in-flight fetches overwriting our change
+    return qc.getQueriesData<Task[]>({ queryKey: allKey });
+  }
+
+  function restore(snapshot: Snapshot) {
+    for (const [key, data] of snapshot) qc.setQueryData(key, data);
+  }
+
+  const create = useMutation({
+    mutationFn: tasksApi.createTask,
+    onSuccess: () => qc.invalidateQueries({ queryKey: allKey }),
+  });
+
+  const toggle = useMutation({
+    mutationFn: (task: Task) =>
+      task.completedAt ? tasksApi.reopenTask(task.id) : tasksApi.completeTask(task.id),
+    onMutate: async (task) => {
+      const snapshot = await takeSnapshot();
+      const completedAt = task.completedAt ? null : new Date().toISOString();
+      patchCaches((list) => list.map((t) => (t.id === task.id ? { ...t, completedAt } : t)));
+      return { snapshot };
+    },
+    onError: (_err, _task, ctx) => {
+      if (ctx) restore(ctx.snapshot); // the server said no, so put everything back
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: allKey }), // re-sync with the truth
+  });
+
+  const remove = useMutation({
+    mutationFn: (id: string) => tasksApi.deleteTask(id),
+    onMutate: async (id) => {
+      const snapshot = await takeSnapshot();
+      patchCaches((list) => list.filter((t) => t.id !== id && t.parentId !== id));
+      return { snapshot };
+    },
+    onError: (_err, _id, ctx) => {
+      if (ctx) restore(ctx.snapshot);
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: allKey }),
+  });
+
+  const tasks = query.data ?? [];
+
+  return {
+    tasks,
+    isLoading: query.isPending,
+    error: query.error,
+    refetch: query.refetch,
+    addTask: (input: tasksApi.CreateTaskInput) => create.mutateAsync(input),
+    toggleTask: (id: string) => {
+      const task = tasks.find((t) => t.id === id);
+      if (task) toggle.mutate(task);
+    },
+    deleteTask: (id: string) => remove.mutate(id),
+    actionError: toggle.error ?? remove.error,
+  };
+}

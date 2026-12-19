@@ -32,3 +32,11 @@ export function formatDueDate(iso: string): { label: string; overdue: boolean } 
 
   return { label, overdue: diffDays < 0 };
 }
+
+// The last millisecond of today in the user's LOCAL timezone, as an ISO string.
+// The server compares dates against this, so "today" means today for the user.
+export function endOfToday(): string {
+  const d = new Date();
+  d.setHours(23, 59, 59, 999);
+  return d.toISOString();
+}

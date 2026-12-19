@@ -8,11 +8,22 @@ export interface AuthPayload {
   accessToken: string;
 }
 
-// The access token lives in memory only. A page refresh clears it, and the
-// httpOnly refresh cookie is used to get a new one.
 let accessToken: string | null = null;
 export const setAccessToken = (token: string | null) => {
   accessToken = token;
+};
+
+// Who THIS tab believes is logged in. If a refresh ever returns a different
+// user (e.g. another account was logged in from another tab), we refuse it.
+let sessionUserId: string | null = null;
+export const setSessionUserId = (id: string | null) => {
+  sessionUserId = id;
+};
+
+// Called when the session is definitely over (refresh failed mid-use)
+let onUnauthenticated: (() => void) | null = null;
+export const setUnauthenticatedHandler = (fn: (() => void) | null) => {
+  onUnauthenticated = fn;
 };
 
 interface RequestOptions {
@@ -31,7 +42,7 @@ async function rawFetch(path: string, options: RequestOptions, token: string | n
     return await fetch(`${BASE_URL}${path}`, {
       method,
       headers,
-      credentials: "include", // send and receive the refresh-token cookie
+      credentials: "include",
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
@@ -49,19 +60,24 @@ async function toApiError(res: Response): Promise<ApiError> {
   }
 }
 
-// --- Token refresh, with one shared request at a time ---
-
 let refreshPromise: Promise<AuthPayload | null> | null = null;
 
 async function doRefresh(): Promise<AuthPayload | null> {
   const res = await rawFetch("/auth/refresh", { method: "POST", auth: false }, null);
   if (res.status === 401) {
     accessToken = null;
-    return null; // no valid session
+    return null;
   }
   if (!res.ok) throw await toApiError(res);
 
   const data = (await res.json()) as AuthPayload;
+
+  // The cookie now belongs to someone else: never adopt their session in this tab
+  if (sessionUserId && data.user.id !== sessionUserId) {
+    accessToken = null;
+    return null;
+  }
+
   accessToken = data.accessToken;
   return data;
 }
@@ -73,15 +89,16 @@ export function refreshSession(): Promise<AuthPayload | null> {
   return refreshPromise;
 }
 
-// --- The function the whole app uses ---
-
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
   let res = await rawFetch(path, options, accessToken);
 
-  // Expired access token: refresh once, then retry the request once
   if (res.status === 401 && options.auth !== false) {
     const session = await refreshSession();
-    if (session) res = await rawFetch(path, options, session.accessToken);
+    if (session) {
+      res = await rawFetch(path, options, session.accessToken);
+    } else {
+      onUnauthenticated?.(); // session is over: the app logs the user out
+    }
   }
 
   if (!res.ok) throw await toApiError(res);

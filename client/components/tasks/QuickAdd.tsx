@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { Priority } from "@/types";
+import { ApiError } from "@/lib/api-error";
 
 interface QuickAddProps {
-  onAdd: (title: string, priority: Priority, dueDate: string | null) => void;
+  onAdd: (title: string, priority: Priority, dueDate: string | null) => Promise<void>;
 }
 
 export default function QuickAdd({ onAdd }: QuickAddProps) {
@@ -13,22 +14,35 @@ export default function QuickAdd({ onAdd }: QuickAddProps) {
   const [title, setTitle] = useState("");
   const [priority, setPriority] = useState<Priority>(4);
   const [date, setDate] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   function reset() {
     setTitle("");
     setPriority(4);
     setDate("");
+    setError(null);
     setIsOpen(false);
   }
 
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault(); // stop the browser's default full-page form submit
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
     const trimmed = title.trim();
-    if (!trimmed) return;
+    if (!trimmed || submitting) return;
 
-    const dueDate = date ? new Date(`${date}T00:00:00`).toISOString() : null;
-    onAdd(trimmed, priority, dueDate);
-    reset();
+    setSubmitting(true);
+    setError(null);
+    try {
+      const dueDate = date ? new Date(`${date}T00:00:00`).toISOString() : null;
+      await onAdd(trimmed, priority, dueDate);
+      reset();
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : "Could not add the task. Please try again."
+      );
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   if (!isOpen) {
@@ -49,7 +63,8 @@ export default function QuickAdd({ onAdd }: QuickAddProps) {
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         placeholder="Task name"
-        className="w-full text-sm outline-none"
+        maxLength={500}
+        className="w-full bg-white text-sm text-neutral-900 outline-none placeholder:text-neutral-400"
       />
       <div className="mt-3 flex items-center justify-between gap-2">
         <div className="flex gap-2">
@@ -57,12 +72,12 @@ export default function QuickAdd({ onAdd }: QuickAddProps) {
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="rounded border border-neutral-300 px-2 py-1 text-xs"
+            className="rounded border border-neutral-300 bg-white px-2 py-1 text-xs text-neutral-900"
           />
           <select
             value={priority}
             onChange={(e) => setPriority(Number(e.target.value) as Priority)}
-            className="rounded border border-neutral-300 px-2 py-1 text-xs"
+            className="rounded border border-neutral-300 bg-white px-2 py-1 text-xs text-neutral-900"
           >
             <option value={1}>P1</option>
             <option value={2}>P2</option>
@@ -71,18 +86,27 @@ export default function QuickAdd({ onAdd }: QuickAddProps) {
           </select>
         </div>
         <div className="flex gap-2">
-          <button type="button" onClick={reset} className="rounded px-3 py-1.5 text-sm text-neutral-600 hover:bg-neutral-100">
+          <button
+            type="button"
+            onClick={reset}
+            className="rounded px-3 py-1.5 text-sm text-neutral-600 hover:bg-neutral-100"
+          >
             Cancel
           </button>
           <button
             type="submit"
-            disabled={!title.trim()}
+            disabled={!title.trim() || submitting}
             className="rounded bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
           >
-            Add task
+            {submitting ? "Adding..." : "Add task"}
           </button>
         </div>
       </div>
+      {error && (
+        <p role="alert" className="mt-2 text-xs text-red-600">
+          {error}
+        </p>
+      )}
     </form>
   );
 }
