@@ -1,8 +1,27 @@
 import { ErrorRequestHandler } from "express";
 import { env } from "../config/env";
+import { ZodError } from "zod";
 import { AppError } from "../utils/AppError";
 
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
+
+    // 0. Input validation failures
+  if (err instanceof ZodError) {
+    const fieldErrors: Record<string, string[]> = {};
+    for (const issue of err.issues) {
+      const key = issue.path.join(".") || "_";
+      (fieldErrors[key] ??= []).push(issue.message);
+    }
+    res.status(400).json({
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Invalid request data",
+        details: fieldErrors,
+      },
+    });
+    return;
+  }
+
   // 1. Errors we threw on purpose
   if (err instanceof AppError) {
     res.status(err.statusCode).json({
