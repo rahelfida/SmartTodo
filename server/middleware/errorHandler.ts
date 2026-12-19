@@ -30,6 +30,14 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     return;
   }
 
+    // Prisma: record to update/delete not found (e.g. deleted a moment ago)
+  if (err?.code === "P2025") {
+    res.status(404).json({
+      error: { code: "NOT_FOUND", message: "Resource not found" },
+    });
+    return;
+  }
+
   // 2. Malformed JSON in the request body (thrown by express.json())
   if (err?.type === "entity.parse.failed") {
     res.status(400).json({
