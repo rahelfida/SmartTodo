@@ -22,11 +22,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // On first load, ask: is there an existing session?
   useEffect(() => {
-    authApi.getSession().then((u) => {
+  let cancelled = false;
+
+  authApi
+    .getSession()
+    .catch(() => null) // server unreachable: treat as logged out
+    .then((u) => {
+      if (cancelled) return;
       setUser(u);
       setStatus(u ? "authenticated" : "unauthenticated");
     });
-  }, []);
+
+  return () => {
+    cancelled = true;
+  };
+}, []);
 
   async function login(input: { email: string; password: string }) {
     const u = await authApi.login(input);
@@ -41,10 +51,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   async function logout() {
+  try {
     await authApi.logout();
+  } finally {
     setUser(null);
     setStatus("unauthenticated");
   }
+}
 
   return (
     <AuthContext.Provider value={{ user, status, login, register, logout }}>

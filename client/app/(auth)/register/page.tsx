@@ -18,6 +18,7 @@ export default function RegisterPage() {
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<RegisterInput>({ resolver: zodResolver(registerSchema) });
 
@@ -27,10 +28,26 @@ export default function RegisterPage() {
       await signUp({ name: values.name, email: values.email, password: values.password });
       //router.push("/inbox");
     } catch (err) {
-      setServerError(
-        err instanceof ApiError ? err.message : "Something went wrong. Please try again."
-      );
+  if (err instanceof ApiError) {
+    // Duplicate email: show it under the email field
+    if (err.code === "EMAIL_TAKEN") {
+      setError("email", { message: err.message });
+      return;
     }
+    // Server-side validation: map each field's first message onto the form
+    if (err.code === "VALIDATION_ERROR" && err.details) {
+      for (const [field, messages] of Object.entries(err.details)) {
+        if (field in values) {
+          setError(field as keyof RegisterInput, { message: messages[0] });
+        }
+      }
+      return;
+    }
+    setServerError(err.message);
+    return;
+  }
+  setServerError("Something went wrong. Please try again.");
+}
   }
 
   return (
