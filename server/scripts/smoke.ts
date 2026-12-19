@@ -1,7 +1,7 @@
 import { prisma } from "../lib/prisma";
 
 async function main() {
-
+  
   // 1. Create a user and their Inbox in ONE call (nested write)
   const user = await prisma.user.create({
     data: {
