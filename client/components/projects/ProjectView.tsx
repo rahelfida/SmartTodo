@@ -12,7 +12,8 @@ import { useProject } from "@/hooks/useProject";
 import { useTasks } from "@/hooks/useTasks";
 import { ApiError, getErrorMessage } from "@/lib/api-error";
 import { projectView } from "@/lib/task-views";
-import { Priority, Section, Task } from "@/types";
+import { Priority, Section } from "@/types";
+import { nestTasks, TaskNode } from "@/lib/task-filters";
 
 type AddHandler = (title: string, priority: Priority, dueDate: string | null) => Promise<void>;
 
@@ -54,11 +55,14 @@ export default function ProjectView({ id }: { id: string }) {
   const project = p.project;
   const sectionIds = new Set(project.sections.map((s) => s.id));
 
-  const openTasks = t.tasks.filter((x) => !x.completedAt);
-  const doneTasks = t.tasks.filter((x) => x.completedAt);
-  const tasksIn = (sectionId: string) => openTasks.filter((x) => x.sectionId === sectionId);
+  const nodes = nestTasks(t.tasks);
+  const openTasks = nodes.filter((n) => !n.task.completedAt);
+  const doneTasks = nodes.filter((n) => n.task.completedAt);
+  const tasksIn = (sectionId: string) => openTasks.filter((n) => n.task.sectionId === sectionId);
   // A task whose section isn't known (e.g. just deleted) falls back to the top level
-  const unsectioned = openTasks.filter((x) => !x.sectionId || !sectionIds.has(x.sectionId));
+  const unsectioned = openTasks.filter(
+    (n) => !n.task.sectionId || !sectionIds.has(n.task.sectionId)
+  );
 
   const adder =
     (sectionId: string | null): AddHandler =>
@@ -91,10 +95,16 @@ export default function ProjectView({ id }: { id: string }) {
     }
   }
 
-  const renderTasks = (list: Task[]) => (
+    const renderTasks = (list: TaskNode[]) => (
     <ul>
-      {list.map((task) => (
-        <TaskItem key={task.id} task={task} onToggle={t.toggleTask} onDelete={t.deleteTask} />
+      {list.map((n) => (
+        <TaskItem
+          key={n.task.id}
+          task={n.task}
+          subtasks={n.subtasks}
+          onToggle={t.toggleTask}
+          onDelete={t.deleteTask}
+        />
       ))}
     </ul>
   );

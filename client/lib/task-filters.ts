@@ -40,3 +40,25 @@ export function groupByDay(tasks: Task[]): DayGroup[] {
       tasks: items,
     }));
 }
+
+export interface TaskNode {
+  task: Task;
+  subtasks: Task[];
+}
+
+// Turns the server's flat list into parents with their subtasks nested.
+// A subtask whose parent isn't in the list becomes a top-level entry itself.
+export function nestTasks(tasks: Task[]): TaskNode[] {
+  const ids = new Set(tasks.map((t) => t.id));
+  const children = new Map<string, Task[]>();
+
+  for (const t of tasks) {
+    if (t.parentId && ids.has(t.parentId)) {
+      children.set(t.parentId, [...(children.get(t.parentId) ?? []), t]);
+    }
+  }
+
+  return tasks
+    .filter((t) => !t.parentId || !ids.has(t.parentId))
+    .map((t) => ({ task: t, subtasks: children.get(t.id) ?? [] }));
+}

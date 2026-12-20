@@ -54,8 +54,17 @@ export function useTasks(view: TaskView) {
       task.completedAt ? tasksApi.reopenTask(task.id) : tasksApi.completeTask(task.id),
     onMutate: async (task) => {
       const snapshot = await takeSnapshot();
-      const completedAt = task.completedAt ? null : new Date().toISOString();
-      patchCaches((list) => list.map((t) => (t.id === task.id ? { ...t, completedAt } : t)));
+      const now = new Date().toISOString();
+      patchCaches((list) =>
+        list.map((t) => {
+          if (t.id === task.id) return { ...t, completedAt: task.completedAt ? null : now };
+          // Completing a parent completes its open subtasks too (reopening does not undo them)
+          if (!task.completedAt && t.parentId === task.id && !t.completedAt) {
+            return { ...t, completedAt: now };
+          }
+          return t;
+        })
+      );
       return { snapshot };
     },
     onError: (_err, _task, ctx) => {

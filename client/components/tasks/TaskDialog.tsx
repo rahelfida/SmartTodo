@@ -13,6 +13,7 @@ import * as projectsApi from "@/lib/projects-api";
 import { UpdateTaskInput } from "@/lib/tasks-api";
 import { Priority, Task } from "@/types";
 import { useLabels } from "@/hooks/useLabels";
+import SubtaskSection from "./SubtaskSection";
 
 
 const fieldClass =
@@ -251,6 +252,8 @@ export default function TaskDialog({ task, onClose }: { task: Task; onClose: () 
             </div>
           )}
         </div>
+
+        {!isSubtask && <SubtaskSection parentId={task.id} />}
 
         {isSubtask && (
           <p className="text-xs text-neutral-500">

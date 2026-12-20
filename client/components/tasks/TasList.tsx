@@ -2,17 +2,17 @@
 
 import { Priority } from "@/types";
 import { useTasks } from "@/hooks/useTasks";
+import { nestTasks } from "@/lib/task-filters";
 import { TaskView, ViewName, views } from "@/lib/task-views";
 import QuickAdd from "./QuickAdd";
 import { ActionError, TasksError, TasksLoading } from "./TaskStates";
 import TaskItem from "./TaskItem";
 
-export default function TaskList({ view: viewProp }: { view: ViewName | TaskView }){
+export default function TaskList({ view: viewProp }: { view: ViewName | TaskView }) {
   const view = typeof viewProp === "string" ? views[viewProp] : viewProp;
   const { tasks, isLoading, error, refetch, addTask, toggleTask, deleteTask, actionError } =
     useTasks(view);
 
- 
   async function handleAdd(title: string, priority: Priority, dueDate: string | null) {
     const defaults = view.newTask();
     await addTask({
@@ -27,33 +27,45 @@ export default function TaskList({ view: viewProp }: { view: ViewName | TaskView
   if (isLoading) return <TasksLoading />;
   if (error) return <TasksError onRetry={() => refetch()} />;
 
-  const sorted = view.sort ? [...tasks].sort(view.sort) : tasks;
-  const openTasks = sorted.filter((t) => !t.completedAt);
-  const doneTasks = view.showCompleted ? sorted.filter((t) => t.completedAt) : [];
+  const nodes = nestTasks(view.sort ? [...tasks].sort(view.sort) : tasks);
+  const openNodes = nodes.filter((n) => !n.task.completedAt);
+  const doneNodes = view.showCompleted ? nodes.filter((n) => n.task.completedAt) : [];
 
   return (
     <div>
       {actionError && <ActionError />}
 
-      {openTasks.length === 0 && (
+      {openNodes.length === 0 && (
         <p className="py-6 text-sm text-neutral-500">Nothing to do. Enjoy your day!</p>
       )}
       <ul>
-        {openTasks.map((task) => (
-          <TaskItem key={task.id} task={task} onToggle={toggleTask} onDelete={deleteTask} />
+        {openNodes.map((n) => (
+          <TaskItem
+            key={n.task.id}
+            task={n.task}
+            subtasks={n.subtasks}
+            onToggle={toggleTask}
+            onDelete={deleteTask}
+          />
         ))}
       </ul>
 
       <QuickAdd onAdd={handleAdd} />
 
-      {doneTasks.length > 0 && (
+      {doneNodes.length > 0 && (
         <section className="mt-10">
           <h2 className="mb-2 text-sm font-semibold text-neutral-500">
-            Completed ({doneTasks.length})
+            Completed ({doneNodes.length})
           </h2>
           <ul>
-            {doneTasks.map((task) => (
-              <TaskItem key={task.id} task={task} onToggle={toggleTask} onDelete={deleteTask} />
+            {doneNodes.map((n) => (
+              <TaskItem
+                key={n.task.id}
+                task={n.task}
+                subtasks={n.subtasks}
+                onToggle={toggleTask}
+                onDelete={deleteTask}
+              />
             ))}
           </ul>
         </section>

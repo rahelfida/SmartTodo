@@ -53,3 +53,12 @@ export function labelView(labelId: string): TaskView {
     newTask: () => ({ projectId: "inbox", dueDate: null, labelIds: [labelId] }),
   };
 }
+
+export function subtaskView(parentId: string): TaskView {
+  return {
+    key: `subtasks-${parentId}`,
+    getQuery: () => ({ parentId, status: "all" }),
+    showCompleted: true,
+    newTask: () => ({ projectId: "inbox", dueDate: null }), // unused: subtasks are created with a parentId
+  };
+}
