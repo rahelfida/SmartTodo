@@ -12,6 +12,8 @@ import { PRIORITIES, priorityChip } from "@/lib/priority";
 import * as projectsApi from "@/lib/projects-api";
 import { UpdateTaskInput } from "@/lib/tasks-api";
 import { Priority, Task } from "@/types";
+import { useLabels } from "@/hooks/useLabels";
+
 
 const fieldClass =
   "w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500 disabled:bg-neutral-100 disabled:text-neutral-500";
@@ -34,6 +36,12 @@ export default function TaskDialog({ task, onClose }: { task: Task; onClose: () 
   const [sectionId, setSectionId] = useState<string | null>(task.sectionId);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+    const { labels } = useLabels();
+  const [labelIds, setLabelIds] = useState<string[]>(task.labels.map((l) => l.id));
+
+  function toggleLabel(id: string) {
+    setLabelIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
 
   // Sections of whichever project is currently selected (shares the cache with project pages)
   const sectionsQuery = useQuery({
@@ -68,7 +76,9 @@ export default function TaskDialog({ task, onClose }: { task: Task; onClose: () 
     if (date !== originalDate) patch.dueDate = date ? dateInputToIso(date) : null;
     if (projectId !== task.projectId) patch.projectId = projectId;
     if (sectionId !== task.sectionId) patch.sectionId = sectionId;
-
+    const originalLabelIds = task.labels.map((l) => l.id);
+    const labelsChanged = labelIds.length !== originalLabelIds.length || labelIds.some((l) => !originalLabelIds.includes(l));
+    if (labelsChanged) patch.labelIds = labelIds;
     if (Object.keys(patch).length === 0) {
       close(); // nothing changed, so no request
       return;
@@ -204,6 +214,40 @@ export default function TaskDialog({ task, onClose }: { task: Task; onClose: () 
                   </option>
                 ))}
               </select>
+            </div>
+          )}
+        </div>
+
+                <div>
+          <span className={labelClass}>Labels</span>
+          {labels.length === 0 ? (
+            <p className="text-xs text-neutral-500">
+              No labels yet. Create one from the sidebar.
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {labels.map((label) => {
+                const selected = labelIds.includes(label.id);
+                return (
+                  <button
+                    key={label.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => toggleLabel(label.id)}
+                    className={clsx(
+                      "rounded-full border px-3 py-1 text-xs font-medium",
+                      !selected && "border-neutral-300 text-neutral-600 hover:bg-neutral-50"
+                    )}
+                    style={
+                      selected
+                        ? { borderColor: label.color, color: label.color, backgroundColor: `${label.color}1a` }
+                        : undefined
+                    }
+                  >
+                    @{label.name}
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>

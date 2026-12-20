@@ -5,12 +5,19 @@ import clsx from "clsx";
 import { getErrorMessage } from "@/lib/api-error";
 import { PROJECT_COLORS } from "@/lib/colors";
 
-interface NewProjectFormProps {
+interface NameColorFormProps {
+  placeholder: string;
+  maxLength?: number;
   onCreate: (name: string, color: string) => Promise<void>;
   onCancel: () => void;
 }
 
-export default function NewProjectForm({ onCreate, onCancel }: NewProjectFormProps) {
+export default function NameColorForm({
+  placeholder,
+  maxLength = 100,
+  onCreate,
+  onCancel,
+}: NameColorFormProps) {
   const [name, setName] = useState("");
   const [color, setColor] = useState<string>(PROJECT_COLORS[0]);
   const [submitting, setSubmitting] = useState(false);
@@ -41,8 +48,8 @@ export default function NewProjectForm({ onCreate, onCancel }: NewProjectFormPro
         autoFocus
         value={name}
         onChange={(e) => setName(e.target.value)}
-        placeholder="Project name"
-        maxLength={100}
+        placeholder={placeholder}
+        maxLength={maxLength}
         className="w-full bg-white text-sm text-neutral-900 outline-none placeholder:text-neutral-400"
       />
       <div className="mt-3 flex flex-wrap gap-2">

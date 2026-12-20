@@ -11,6 +11,9 @@ export interface Label {
   name: string;
   color: string;
 }
+export interface LabelWithCount extends Label {
+  openTaskCount: number;
+}
 
 export interface Project {
   id: string;

@@ -4,8 +4,10 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import clsx from "clsx";
-import { CalendarDays, CalendarRange, Hash, Inbox, LogOut, Plus } from "lucide-react";
-import NewProjectForm from "@/components/projects/NewProjectForm";
+import { CalendarDays, CalendarRange, Hash, Inbox, LogOut, Plus, Tag } from "lucide-react";
+import NameColorForm from "@/components/ui/NameColorForm";
+import { useLabels } from "@/hooks/useLabels";
+import { normalizeLabelName } from "@/lib/labels";
 import { useProjects } from "@/hooks/useProjects";
 import { useAuth } from "@/lib/auth-context";
 
@@ -15,6 +17,9 @@ export default function Sidebar() {
   const { user, logout } = useAuth(); 
   const { projects, createProject } = useProjects();
   const [adding, setAdding] = useState(false);
+
+    const { labels, createLabel } = useLabels();
+  const [addingLabel, setAddingLabel] = useState(false);
 
   const inbox = projects.find((p) => p.isInbox);
   const userProjects = projects.filter((p) => !p.isInbox);
@@ -40,6 +45,12 @@ export default function Sidebar() {
     const project = await createProject({ name, color });
     setAdding(false);
     router.push(`/projects/${project.id}`);
+  }
+
+   async function handleCreateLabel(name: string, color: string) {
+    const label = await createLabel({ name: normalizeLabelName(name), color });
+    setAddingLabel(false);
+    router.push(`/labels/${label.id}`);
   }
 
   return (
@@ -81,7 +92,48 @@ export default function Sidebar() {
           })}
         </nav>
 
-        {adding && <NewProjectForm onCreate={handleCreate} onCancel={() => setAdding(false)} />}
+        {adding && <NameColorForm
+  placeholder="Project name"
+  onCreate={handleCreate}
+  onCancel={() => setAdding(false)}
+/>}
+      </div>
+
+            <div>
+        <div className="flex items-center justify-between px-3 pb-2">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+            Labels
+          </h2>
+          <button
+            onClick={() => setAddingLabel(true)}
+            aria-label="Add label"
+            className="rounded p-0.5 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900"
+          >
+            <Plus size={16} />
+          </button>
+        </div>
+
+        <nav className="flex flex-col gap-1">
+          {labels.map((label) => {
+            const href = `/labels/${label.id}`;
+            return (
+              <Link key={label.id} href={href} className={linkClass(href)}>
+                <Tag size={18} className="shrink-0" style={{ color: label.color }} />
+                <span className="truncate">{label.name}</span>
+                <Count n={label.openTaskCount} />
+              </Link>
+            );
+          })}
+        </nav>
+
+        {addingLabel && (
+          <NameColorForm
+            placeholder="Label name"
+            maxLength={30}
+            onCreate={handleCreateLabel}
+            onCancel={() => setAddingLabel(false)}
+          />
+        )}
       </div>
 
       <div className="mt-auto flex items-center justify-between border-t border-neutral-200 px-3 pt-3">

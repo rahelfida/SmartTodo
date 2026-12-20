@@ -18,6 +18,7 @@ export function useUpdateTask() {
       Promise.all([
         qc.invalidateQueries({ queryKey: ["tasks", userId] }),
         qc.invalidateQueries({ queryKey: ["projects", userId] }),
+        qc.invalidateQueries({ queryKey: ["labels", userId] })
       ]),
   });
 }

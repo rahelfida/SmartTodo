@@ -9,7 +9,7 @@ export interface TaskView {
   getQuery: () => TaskQuery;          // evaluated at fetch time, so "today" is always current
   showCompleted: boolean;
   sort?: (a: Task, b: Task) => number;
-  newTask: () => { projectId: string; dueDate: string | null }; // defaults for QuickAdd
+  newTask: () => { projectId: string; dueDate: string | null; labelIds?: string[] }; // defaults for QuickAdd
 }
 
 export const views: Record<ViewName, TaskView> = {
@@ -41,5 +41,15 @@ export function projectView(projectId: string): TaskView {
     getQuery: () => ({ projectId, status: "all" }),
     showCompleted: true,
     newTask: () => ({ projectId, dueDate: null }),
+  };
+}
+
+export function labelView(labelId: string): TaskView {
+  return {
+    key: `label-${labelId}`,
+    getQuery: () => ({ labelId, status: "open" }),
+    showCompleted: false,
+    // A task added from a label's page goes to the Inbox and gets that label
+    newTask: () => ({ projectId: "inbox", dueDate: null, labelIds: [labelId] }),
   };
 }

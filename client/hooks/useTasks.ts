@@ -16,6 +16,7 @@ export function useTasks(view: TaskView) {
 
   const allKey = ["tasks", userId] as const;            // every task list of this user
   const listKey = [...allKey, view.key] as const;       // just this view
+  const labelsKey = ["labels", userId] as const;
 
   const query = useQuery({
     queryKey: listKey,
@@ -43,6 +44,7 @@ export function useTasks(view: TaskView) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: allKey });
       qc.invalidateQueries({ queryKey: projectsKey });
+      qc.invalidateQueries({ queryKey: labelsKey });
     },
 
   });
@@ -62,6 +64,7 @@ export function useTasks(view: TaskView) {
     onSettled: () => {
       qc.invalidateQueries({ queryKey: allKey });
       qc.invalidateQueries({ queryKey: projectsKey });
+      qc.invalidateQueries({ queryKey: labelsKey });
     },
   });
 
@@ -78,6 +81,7 @@ export function useTasks(view: TaskView) {
     onSettled: () => {
   qc.invalidateQueries({ queryKey: allKey });
   qc.invalidateQueries({ queryKey: projectsKey });
+  qc.invalidateQueries({ queryKey: labelsKey });
 },
   });
 

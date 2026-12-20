@@ -6,6 +6,7 @@ export interface TaskQuery {
   status?: "open" | "done" | "all";
   dueBy?: string;
   dueAfter?: string;
+  labelId?: string;
 }
 
 export interface CreateTaskInput {
@@ -15,6 +16,7 @@ export interface CreateTaskInput {
   description?: string;
   projectId?: string; // "inbox" or a project id
   sectionId?: string | null;
+  labelIds?: string[];
 }
 
 export interface UpdateTaskInput {
@@ -24,6 +26,7 @@ export interface UpdateTaskInput {
   dueDate?: string | null;
   projectId?: string;
   sectionId?: string | null;
+  labelIds?: string[];
 }
 
 export async function listTasks(query: TaskQuery = {}): Promise<Task[]> {
