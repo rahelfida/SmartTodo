@@ -1,6 +1,6 @@
 "use client";
 
-import { QueryKey, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, QueryKey, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
 import * as tasksApi from "@/lib/tasks-api";
 import { TaskView } from "@/lib/task-views";
@@ -8,7 +8,10 @@ import { Task } from "@/types";
 
 type Snapshot = [QueryKey, Task[] | undefined][];
 
-export function useTasks(view: TaskView) {
+export function useTasks(
+  view: TaskView,
+  options: { enabled?: boolean; keepPrevious?: boolean } = {}
+) {
   const { user } = useAuth();
   const qc = useQueryClient();
   const userId = user?.id;
@@ -18,10 +21,11 @@ export function useTasks(view: TaskView) {
   const listKey = [...allKey, view.key] as const;       // just this view
   const labelsKey = ["labels", userId] as const;
 
-  const query = useQuery({
+    const query = useQuery({
     queryKey: listKey,
     queryFn: () => tasksApi.listTasks(view.getQuery()),
-    enabled: !!userId,
+    enabled: !!userId && (options.enabled ?? true),
+    placeholderData: options.keepPrevious ? keepPreviousData : undefined,
   });
 
   // Apply one change to every cached list (Inbox, Today, Upcoming) at once

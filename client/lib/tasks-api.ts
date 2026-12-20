@@ -7,7 +7,10 @@ export interface TaskQuery {
   dueBy?: string;
   dueAfter?: string;
   labelId?: string;
-   parentId?: string; 
+  parentId?: string;
+  q?: string;
+  priority?: Priority;
+  noDate?: "true";
 }
 
 export interface CreateTaskInput {
@@ -36,7 +39,8 @@ export interface UpdateTaskInput {
 export async function listTasks(query: TaskQuery = {}): Promise<Task[]> {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
-    if (value) params.set(key, value);
+    if (value === undefined || value === "") continue;
+    params.set(key, String(value));
   }
   const qs = params.toString();
   const data = await api<{ tasks: Task[] }>(`/tasks${qs ? `?${qs}` : ""}`);

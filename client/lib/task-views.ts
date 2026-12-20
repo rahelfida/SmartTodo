@@ -1,8 +1,16 @@
-import { Task } from "@/types";
-import { endOfToday } from "./date";
+import { Priority, Task } from "@/types";
+import { endOfToday, endOfDay } from "./date";
 import { TaskQuery } from "./tasks-api";
 
 export type ViewName = "inbox" | "today" | "upcoming";
+
+export interface SearchFilters {
+  q: string;
+  priority: string;
+  labelId: string;
+  due: string;
+  status: string;
+}
 
 export interface TaskView {
   key: string;
@@ -60,5 +68,38 @@ export function subtaskView(parentId: string): TaskView {
     getQuery: () => ({ parentId, status: "all" }),
     showCompleted: true,
     newTask: () => ({ projectId: "inbox", dueDate: null }), // unused: subtasks are created with a parentId
+  };
+}
+
+export function searchView(f: SearchFilters): TaskView {
+  return {
+    // The key changes with every filter combination, so each gets its own cache entry
+    key: `search:${f.q}|${f.priority}|${f.labelId}|${f.due}|${f.status}`,
+    getQuery: () => {
+      const query: TaskQuery = { status: f.status as "open" | "done" | "all" };
+      if (f.q) query.q = f.q;
+      if (f.priority) query.priority = Number(f.priority) as Priority;
+      if (f.labelId) query.labelId = f.labelId;
+
+      switch (f.due) {
+        case "overdue":
+          query.dueBy = endOfDay(-1); // due on or before the end of yesterday
+          break;
+        case "today":
+          query.dueAfter = endOfDay(-1);
+          query.dueBy = endOfDay(0);
+          break;
+        case "week":
+          query.dueAfter = endOfDay(0);
+          query.dueBy = endOfDay(7);
+          break;
+        case "none":
+          query.noDate = "true";
+          break;
+      }
+      return query;
+    },
+    showCompleted: true,
+    newTask: () => ({ projectId: "inbox", dueDate: null }), // unused: search has no quick-add
   };
 }

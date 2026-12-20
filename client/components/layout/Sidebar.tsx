@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import clsx from "clsx";
-import { CalendarDays, CalendarRange, Hash, Inbox, LogOut, Plus, Tag } from "lucide-react";
+import { CalendarDays, CalendarRange, Hash, Inbox, LogOut, Plus, Tag, Search } from "lucide-react";
 import NameColorForm from "@/components/ui/NameColorForm";
 import { useLabels } from "@/hooks/useLabels";
 import { normalizeLabelName } from "@/lib/labels";
@@ -25,6 +25,7 @@ export default function Sidebar() {
   const userProjects = projects.filter((p) => !p.isInbox);
 
   const navItems = [
+     { href: "/search", label: "Search", icon: Search, count: undefined },
     { href: "/inbox", label: "Inbox", icon: Inbox, count: inbox?.openTaskCount },
     { href: "/today", label: "Today", icon: CalendarDays, count: undefined },
     { href: "/upcoming", label: "Upcoming", icon: CalendarRange, count: undefined },

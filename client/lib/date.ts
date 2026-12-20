@@ -41,6 +41,14 @@ export function endOfToday(): string {
   return d.toISOString();
 }
 
+// The last millisecond of a day in the user's LOCAL timezone: 0 = today, -1 = yesterday, 7 = a week out
+export function endOfDay(offsetDays = 0): string {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  d.setHours(23, 59, 59, 999);
+  return d.toISOString();
+}
+
 // "2026-12-25" from a date input -> ISO string for local midnight of that day
 export function dateInputToIso(value: string): string {
   return new Date(`${value}T00:00:00`).toISOString();
