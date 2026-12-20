@@ -40,3 +40,8 @@ export function endOfToday(): string {
   d.setHours(23, 59, 59, 999);
   return d.toISOString();
 }
+
+// "2026-12-25" from a date input -> ISO string for local midnight of that day
+export function dateInputToIso(value: string): string {
+  return new Date(`${value}T00:00:00`).toISOString();
+}
