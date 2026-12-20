@@ -76,6 +76,14 @@ export async function listTasks(userId: string, query: ListTasksQuery) {
     };
   }
   if (query.labelId) where.labels = { some: { labelId: query.labelId } };
+  if (query.priority) where.priority = query.priority;
+  if (query.noDate) where.dueDate = null; // placed after the dueBy/dueAfter block, so it wins
+  if (query.q) {
+    where.OR = [
+      { title: { contains: query.q, mode: "insensitive" } },
+      { description: { contains: query.q, mode: "insensitive" } },
+    ];
+  }
 
   const matched = await prisma.task.findMany({ where, include: taskInclude });
 
