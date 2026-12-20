@@ -17,6 +17,20 @@ export interface Project {
   name: string;
   color: string;
   isInbox: boolean;
+  isFavorite: boolean;
+  position: number;
+  openTaskCount: number;
+}
+
+export interface Section {
+  id: string;
+  projectId: string;
+  name: string;
+  position: number;
+}
+
+export interface ProjectDetail extends Project {
+  sections: Section[];
 }
 
 export interface Task {

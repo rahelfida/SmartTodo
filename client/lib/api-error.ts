@@ -9,3 +9,15 @@ export class ApiError extends Error {
     this.name = "ApiError";
   }
 }
+
+// One place that turns any error into a message fit for the screen
+export function getErrorMessage(
+  err: unknown,
+  fallback = "Something went wrong. Please try again."
+): string {
+  if (err instanceof ApiError) {
+    const firstDetail = err.details ? Object.values(err.details)[0]?.[0] : undefined;
+    return firstDetail ?? err.message;
+  }
+  return fallback;
+}
