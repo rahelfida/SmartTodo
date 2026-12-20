@@ -10,6 +10,7 @@ const fields = {
   dueDate: z.string().datetime().nullable(), // ISO string, e.g. 2026-12-25T00:00:00.000Z
   projectId: projectRef,
   sectionId: z.string().uuid().nullable(),
+    labelIds: z.array(z.string().uuid()).max(20),
 };
 
 export const createTaskSchema = z.object({
@@ -20,6 +21,7 @@ export const createTaskSchema = z.object({
   projectId: fields.projectId.optional(), // omitted means Inbox
   sectionId: fields.sectionId.optional(),
   parentId: z.string().uuid().optional(), // set when creating a subtask
+    labelIds: fields.labelIds.default([]),
 });
 
 export const updateTaskSchema = z
@@ -34,6 +36,7 @@ export const listTasksQuerySchema = z.object({
   status: z.enum(["open", "done", "all"]).default("open"),
   dueBy: z.string().datetime().optional(),    // due on or before this moment
   dueAfter: z.string().datetime().optional(), // due strictly after this moment
+  labelId: z.string().uuid().optional(),
 });
 
 export { idParamSchema } from "../../utils/schemas";

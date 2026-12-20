@@ -52,6 +52,14 @@ async function assertSectionInProject(sectionId: string | null, projectId: strin
   if (!section) throw new AppError(404, "Section not found in this project", "SECTION_NOT_FOUND");
 }
 
+async function assertLabelsOwned(userId: string, labelIds: string[]) {
+  if (labelIds.length === 0) return;
+  const count = await prisma.label.count({ where: { id: { in: labelIds }, userId } });
+  if (count !== labelIds.length) {
+    throw new AppError(404, "Label not found", "LABEL_NOT_FOUND");
+  }
+}
+
 // --- Operations ---
 
 export async function listTasks(userId: string, query: ListTasksQuery) {
@@ -60,6 +68,7 @@ export async function listTasks(userId: string, query: ListTasksQuery) {
   if (query.projectId) where.projectId = await resolveProjectId(userId, query.projectId);
   if (query.status === "open") where.completedAt = null;
   if (query.status === "done") where.completedAt = { not: null };
+  if (query.labelId) where.labels = { some: { labelId: query.labelId } };
   if (query.dueBy || query.dueAfter) {
     where.dueDate = {
       ...(query.dueBy ? { lte: query.dueBy } : {}),
@@ -94,6 +103,9 @@ export async function createTask(userId: string, input: CreateTaskInput) {
     await assertSectionInProject(sectionId, projectId);
   }
 
+    const labelIds = [...new Set(input.labelIds)]; // drop duplicates
+  await assertLabelsOwned(userId, labelIds);
+
   const task = await prisma.task.create({
     data: {
       userId,
@@ -104,6 +116,7 @@ export async function createTask(userId: string, input: CreateTaskInput) {
       description: input.description,
       priority: input.priority,
       dueDate: input.dueDate,
+      labels: { create: labelIds.map((labelId) => ({ labelId })) },
     },
     include: taskInclude,
   });
@@ -112,43 +125,50 @@ export async function createTask(userId: string, input: CreateTaskInput) {
 
 export async function updateTask(userId: string, id: string, input: UpdateTaskInput) {
   const task = await getOwnedTask(userId, id);
-  const { projectId: projectRef, sectionId: sectionInput, ...plain } = input;
-
+  const { projectId: projectRef, sectionId: sectionInput, labelIds, ...plain } = input;
   const data: Prisma.TaskUncheckedUpdateInput = { ...plain };
+
   const moving = projectRef !== undefined || sectionInput !== undefined;
+  let targetProjectId = task.projectId;
+  let targetSectionId = task.sectionId;
 
-  if (!moving) {
-    const updated = await prisma.task.update({
-      where: { id, userId },
-      data,
-      include: taskInclude,
-    });
-    return toDto(updated);
+  if (moving) {
+    if (task.parentId) {
+      throw new AppError(400, "Move the parent task instead", "INVALID_MOVE");
+    }
+    targetProjectId =
+      projectRef !== undefined ? await resolveProjectId(userId, projectRef) : task.projectId;
+    const projectChanged = targetProjectId !== task.projectId;
+    // Changing project clears the section, unless the request names a new one
+    targetSectionId =
+      sectionInput !== undefined ? sectionInput : projectChanged ? null : task.sectionId;
+
+    await assertSectionInProject(targetSectionId, targetProjectId);
+    data.projectId = targetProjectId;
+    data.sectionId = targetSectionId;
   }
 
-  if (task.parentId) {
-    throw new AppError(400, "Move the parent task instead", "INVALID_MOVE");
-  }
+  const newLabelIds = labelIds ? [...new Set(labelIds)] : undefined;
+  if (newLabelIds) await assertLabelsOwned(userId, newLabelIds);
 
-  const targetProjectId =
-    projectRef !== undefined ? await resolveProjectId(userId, projectRef) : task.projectId;
-  const projectChanged = targetProjectId !== task.projectId;
-  // Changing project clears the section, unless the request names a new one
-  const targetSectionId =
-    sectionInput !== undefined ? sectionInput : projectChanged ? null : task.sectionId;
+  const updated = await prisma.$transaction(async (tx) => {
+    if (newLabelIds) {
+      // Replace the task's labels with exactly the list that was sent
+      await tx.taskLabel.deleteMany({ where: { taskId: id } });
+      await tx.taskLabel.createMany({
+        data: newLabelIds.map((labelId) => ({ taskId: id, labelId })),
+      });
+    }
+    if (moving) {
+      // Subtasks follow their parent
+      await tx.task.updateMany({
+        where: { parentId: id, userId },
+        data: { projectId: targetProjectId, sectionId: targetSectionId },
+      });
+    }
+    return tx.task.update({ where: { id, userId }, data, include: taskInclude });
+  });
 
-  await assertSectionInProject(targetSectionId, targetProjectId);
-  data.projectId = targetProjectId;
-  data.sectionId = targetSectionId;
-
-  // Both writes succeed together or neither does. Subtasks follow their parent.
-  const [updated] = await prisma.$transaction([
-    prisma.task.update({ where: { id, userId }, data, include: taskInclude }),
-    prisma.task.updateMany({
-      where: { parentId: id, userId },
-      data: { projectId: targetProjectId, sectionId: targetSectionId },
-    }),
-  ]);
   return toDto(updated);
 }
 

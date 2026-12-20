@@ -5,6 +5,7 @@ import { authRouter } from "../modules/auth/auth.routes";
 import { tasksRouter } from "../modules/tasks/tasks.routes";
 import { projectsRouter } from "../modules/projects/projects.routes";
 import { sectionsRouter } from "../modules/sections/sections.routes";
+import { labelsRouter } from "../modules/labels/labels.routes";
 
 export const apiRouter = Router();
 
@@ -13,6 +14,7 @@ apiRouter.use("/auth", authRouter);
 apiRouter.use("/tasks", tasksRouter);
 apiRouter.use("/projects", projectsRouter);
 apiRouter.use("/sections", sectionsRouter);
+apiRouter.use("/labels", labelsRouter);
 
 apiRouter.get("/boom-sync", () => {
   throw new Error("sync failure");
