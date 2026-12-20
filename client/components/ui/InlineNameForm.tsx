@@ -51,12 +51,12 @@ export default function InlineNameForm({
           onChange={(e) => setValue(e.target.value)}
           placeholder={placeholder}
           maxLength={100}
-          className="min-w-0 flex-1 rounded border border-neutral-300 bg-white px-2 py-1 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-red-500"
+          className="min-w-0 flex-1 rounded border border-neutral-300 bg-white px-2 py-1 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-brand-500"
         />
         <button
           type="submit"
           disabled={!value.trim() || submitting}
-          className="rounded bg-red-600 px-3 py-1 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+          className="rounded bg-brand-600 px-3 py-1 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
         >
           {submitting ? "Saving..." : submitLabel}
         </button>

@@ -1,13 +1,14 @@
 import { Suspense } from "react";
+import { PageHeader, PageShell } from "@/components/layout/Page";
 import SearchView from "@/components/search/SearchView";
 
 export default function SearchPage() {
   return (
-    <div>
-      <h1 className="mb-6 text-2xl font-bold">Search</h1>
+    <PageShell>
+      <PageHeader eyebrow="Find tasks" title="Search" />
       <Suspense fallback={null}>
         <SearchView />
       </Suspense>
-    </div>
+    </PageShell>
   );
 }

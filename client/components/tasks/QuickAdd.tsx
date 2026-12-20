@@ -4,12 +4,14 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import { Priority } from "@/types";
 import { ApiError } from "@/lib/api-error";
+import clsx from "clsx";
 
 interface QuickAddProps {
   onAdd: (title: string, priority: Priority, dueDate: string | null) => Promise<void>;
+  variant?: "list" | "board";
 }
 
-export default function QuickAdd({ onAdd }: QuickAddProps) {
+export default function QuickAdd({ onAdd, variant = "list" }: QuickAddProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [priority, setPriority] = useState<Priority>(4);
@@ -45,19 +47,23 @@ export default function QuickAdd({ onAdd }: QuickAddProps) {
     }
   }
 
-  if (!isOpen) {
+    if (!isOpen) {
     return (
       <button
         onClick={() => setIsOpen(true)}
-        className="mt-3 flex items-center gap-2 text-sm text-neutral-500 hover:text-red-600"
+        className={
+          variant === "board"
+            ? "flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-neutral-300 bg-white/60 py-2.5 text-sm text-neutral-500 hover:border-brand-500 hover:text-brand-600"
+            : "mt-3 flex items-center gap-2 text-sm text-neutral-500 hover:text-brand-600"
+        }
       >
-        <Plus size={18} /> Add task
+        <Plus size={18} /> {variant === "board" ? "Add card" : "Add task"}
       </button>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-3 rounded-lg border border-neutral-300 p-3">
+    <form onSubmit={handleSubmit} className={clsx("rounded-xl border border-neutral-300 bg-white p-3", variant === "list" && "mt-3")}>
       <input
         autoFocus
         value={title}
@@ -66,7 +72,7 @@ export default function QuickAdd({ onAdd }: QuickAddProps) {
         maxLength={500}
         className="w-full bg-white text-sm text-neutral-900 outline-none placeholder:text-neutral-400"
       />
-      <div className="mt-3 flex items-center justify-between gap-2">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex gap-2">
           <input
             type="date"
@@ -96,7 +102,7 @@ export default function QuickAdd({ onAdd }: QuickAddProps) {
           <button
             type="submit"
             disabled={!title.trim() || submitting}
-            className="rounded bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+            className="rounded bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
           >
             {submitting ? "Adding..." : "Add task"}
           </button>

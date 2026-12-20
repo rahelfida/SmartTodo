@@ -17,3 +17,17 @@ export const priorityChip: Record<Priority, string> = {
   3: "border-blue-500 bg-blue-50 text-blue-700",
   4: "border-neutral-400 bg-neutral-100 text-neutral-700",
 };
+
+export const priorityName: Record<Priority, string> = {
+  1: "Urgent",
+  2: "High",
+  3: "Medium",
+  4: "Low",
+};
+
+export const priorityPill: Record<Priority, string> = {
+  1: "bg-red-50 text-red-600",
+  2: "bg-orange-50 text-orange-600",
+  3: "bg-blue-50 text-blue-600",
+  4: "bg-neutral-100 text-neutral-500",
+};

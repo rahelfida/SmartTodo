@@ -1,10 +1,11 @@
+import { PageHeader, PageShell } from "@/components/layout/Page";
 import TaskList from "@/components/tasks/TasList";
 
 export default function InboxPage() {
   return (
-    <div>
-      <h1 className="mb-6 text-2xl font-bold">Inbox</h1>
+    <PageShell>
+      <PageHeader eyebrow="Tasks" title="Inbox" />
       <TaskList view="inbox" />
-    </div>
+    </PageShell>
   );
 }

@@ -27,7 +27,7 @@ const STATUS_OPTIONS = [
 ];
 
 const selectClass =
-  "rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm text-neutral-900 outline-none focus:border-red-500";
+  "rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm text-neutral-900 outline-none focus:border-brand-500";
 
 export default function SearchView() {
   const router = useRouter();
@@ -99,7 +99,7 @@ export default function SearchView() {
           maxLength={100}
           placeholder="Search tasks by title or description"
           aria-label="Search tasks"
-          className="w-full rounded-md border border-neutral-300 bg-white py-2 pl-9 pr-3 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-red-500 focus:ring-1 focus:ring-red-500"
+          className="w-full rounded-md border border-neutral-300 bg-white py-2 pl-9 pr-3 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
         />
       </div>
 

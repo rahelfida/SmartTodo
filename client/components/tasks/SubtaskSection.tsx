@@ -89,7 +89,7 @@ export default function SubtaskSection({ parentId }: { parentId: string }) {
           }}
           placeholder="Add a subtask"
           maxLength={500}
-          className="min-w-0 flex-1 rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-red-500"
+          className="min-w-0 flex-1 rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-brand-500"
         />
         <button
           type="button"

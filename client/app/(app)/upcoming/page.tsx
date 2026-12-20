@@ -1,10 +1,11 @@
+import { PageHeader, PageShell } from "@/components/layout/Page";
 import UpcomingView from "@/components/tasks/UpcomingView";
 
 export default function UpcomingPage() {
   return (
-    <div>
-      <h1 className="mb-6 text-2xl font-bold">Upcoming</h1>
+    <PageShell>
+      <PageHeader eyebrow="Tasks" title="Upcoming" />
       <UpcomingView />
-    </div>
+    </PageShell>
   );
 }

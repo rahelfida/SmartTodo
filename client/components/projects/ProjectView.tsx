@@ -3,19 +3,20 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Hash, Pencil, Plus, Trash2 } from "lucide-react";
-import InlineNameForm from "@/components/ui/InlineNameForm";
-import QuickAdd from "@/components/tasks/QuickAdd";
-import TaskItem from "@/components/tasks/TaskItem";
+import clsx from "clsx";
+import { Columns3, Hash, List, Pencil, Trash2 } from "lucide-react";
+import { PageShell } from "@/components/layout/Page";
 import { ActionError, TasksError, TasksLoading } from "@/components/tasks/TaskStates";
+import InlineNameForm from "@/components/ui/InlineNameForm";
 import { useProject } from "@/hooks/useProject";
 import { useTasks } from "@/hooks/useTasks";
+import { useViewMode } from "@/hooks/useViewMode";
 import { ApiError, getErrorMessage } from "@/lib/api-error";
+import { nestTasks } from "@/lib/task-filters";
 import { projectView } from "@/lib/task-views";
 import { Priority, Section } from "@/types";
-import { nestTasks, TaskNode } from "@/lib/task-filters";
-
-type AddHandler = (title: string, priority: Priority, dueDate: string | null) => Promise<void>;
+import ProjectBoard from "./ProjectBoard";
+import ProjectList from "./ProjectList";
 
 // A malformed or unknown id (400) and someone else's project (404) look the same to the user
 const isMissing = (err: unknown) =>
@@ -25,50 +26,50 @@ export default function ProjectView({ id }: { id: string }) {
   const router = useRouter();
   const p = useProject(id);
   const t = useTasks(projectView(id));
-
+  const [mode, setMode] = useViewMode();
   const [renaming, setRenaming] = useState(false);
-  const [addingSection, setAddingSection] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   if (isMissing(p.error) || isMissing(t.error)) {
     return (
-      <div>
+      <PageShell>
         <h1 className="mb-2 text-2xl font-bold">Project not found</h1>
-        <Link href="/inbox" className="text-sm text-red-600 hover:underline">
+        <Link href="/inbox" className="text-sm text-brand-600 hover:underline">
           Back to Inbox
         </Link>
-      </div>
+      </PageShell>
     );
   }
   if (p.error || t.error) {
     return (
-      <TasksError
-        onRetry={() => {
-          p.refetch();
-          t.refetch();
-        }}
-      />
+      <PageShell>
+        <TasksError
+          onRetry={() => {
+            p.refetch();
+            t.refetch();
+          }}
+        />
+      </PageShell>
     );
   }
-  if (p.isLoading || t.isLoading || !p.project) return <TasksLoading />;
+  if (p.isLoading || t.isLoading || !p.project) {
+    return (
+      <PageShell>
+        <TasksLoading />
+      </PageShell>
+    );
+  }
 
   const project = p.project;
-  const sectionIds = new Set(project.sections.map((s) => s.id));
 
-  const nodes = nestTasks(t.tasks);
-  const openTasks = nodes.filter((n) => !n.task.completedAt);
-  const doneTasks = nodes.filter((n) => n.task.completedAt);
-  const tasksIn = (sectionId: string) => openTasks.filter((n) => n.task.sectionId === sectionId);
-  // A task whose section isn't known (e.g. just deleted) falls back to the top level
-  const unsectioned = openTasks.filter(
-    (n) => !n.task.sectionId || !sectionIds.has(n.task.sectionId)
-  );
-
-  const adder =
-    (sectionId: string | null): AddHandler =>
-    async (title, priority, dueDate) => {
-      await t.addTask({ title, priority, dueDate, projectId: id, sectionId });
-    };
+  async function handleAddTask(
+    sectionId: string | null,
+    title: string,
+    priority: Priority,
+    dueDate: string | null
+  ) {
+    await t.addTask({ title, priority, dueDate, projectId: id, sectionId });
+  }
 
   async function handleDeleteProject() {
     if (!window.confirm(`Delete "${project.name}" and all of its tasks? This cannot be undone.`)) {
@@ -95,60 +96,88 @@ export default function ProjectView({ id }: { id: string }) {
     }
   }
 
-    const renderTasks = (list: TaskNode[]) => (
-    <ul>
-      {list.map((n) => (
-        <TaskItem
-          key={n.task.id}
-          task={n.task}
-          subtasks={n.subtasks}
-          onToggle={t.toggleTask}
-          onDelete={t.deleteTask}
-        />
-      ))}
-    </ul>
-  );
+  const content = {
+    sections: project.sections,
+    nodes: nestTasks(t.tasks),
+    onToggle: t.toggleTask,
+    onDelete: t.deleteTask,
+    onAddTask: handleAddTask,
+    onCreateSection: p.createSection,
+    onRenameSection: p.renameSection,
+    onDeleteSection: handleDeleteSection,
+  };
 
   return (
-    <div>
-      <div className="mb-6 flex items-center justify-between gap-4">
-        {renaming ? (
-          <InlineNameForm
-            initialValue={project.name}
-            placeholder="Project name"
-            submitLabel="Save"
-            onSubmit={async (name) => {
-              await p.renameProject(name);
-              setRenaming(false);
-            }}
-            onCancel={() => setRenaming(false)}
-          />
-        ) : (
-          <h1 className="flex min-w-0 items-center gap-2 text-2xl font-bold">
-            <Hash size={22} className="shrink-0" style={{ color: project.color }} />
-            <span className="truncate">{project.name}</span>
-          </h1>
-        )}
+    <PageShell wide={mode === "board"}>
+      <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <p className="text-sm text-neutral-500">Project</p>
+          {renaming ? (
+            <div className="mt-2 max-w-md">
+              <InlineNameForm
+                initialValue={project.name}
+                placeholder="Project name"
+                submitLabel="Save"
+                onSubmit={async (name) => {
+                  await p.renameProject(name);
+                  setRenaming(false);
+                }}
+                onCancel={() => setRenaming(false)}
+              />
+            </div>
+          ) : (
+            <h1 className="mt-1 flex items-center gap-2 text-3xl font-bold tracking-tight text-neutral-900">
+              <Hash size={26} className="shrink-0" style={{ color: project.color }} />
+              <span className="truncate">{project.name}</span>
+            </h1>
+          )}
+        </div>
 
-        {!project.isInbox && !renaming && (
-          <div className="flex shrink-0 gap-1 text-neutral-500">
-            <button
-              onClick={() => setRenaming(true)}
-              aria-label="Rename project"
-              className="rounded p-2 hover:bg-neutral-100 hover:text-neutral-900"
-            >
-              <Pencil size={16} />
-            </button>
-            <button
-              onClick={handleDeleteProject}
-              aria-label="Delete project"
-              className="rounded p-2 hover:bg-neutral-100 hover:text-red-600"
-            >
-              <Trash2 size={16} />
-            </button>
+        <div className="flex items-center gap-2">
+          <div
+            role="group"
+            aria-label="View"
+            className="flex rounded-lg border border-neutral-200 bg-white p-0.5 text-sm"
+          >
+            {(["list", "board"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={mode === m}
+                onClick={() => setMode(m)}
+                className={clsx(
+                  "flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium capitalize",
+                  mode === m
+                    ? "bg-brand-50 text-brand-700"
+                    : "text-neutral-500 hover:text-neutral-900"
+                )}
+              >
+                {m === "list" ? <List size={14} /> : <Columns3 size={14} />}
+                {m}
+              </button>
+            ))}
           </div>
-        )}
-      </div>
+
+          {!project.isInbox && !renaming && (
+            <div className="flex gap-1 text-neutral-500">
+              <button
+                onClick={() => setRenaming(true)}
+                aria-label="Rename project"
+                className="rounded p-2 hover:bg-white hover:text-neutral-900"
+              >
+                <Pencil size={16} />
+              </button>
+              <button
+                onClick={handleDeleteProject}
+                aria-label="Delete project"
+                className="rounded p-2 hover:bg-white hover:text-red-600"
+              >
+                <Trash2 size={16} />
+              </button>
+            </div>
+          )}
+        </div>
+      </header>
 
       {message && (
         <p role="alert" className="mb-3 rounded-md bg-red-50 px-4 py-2 text-sm text-red-700">
@@ -157,109 +186,7 @@ export default function ProjectView({ id }: { id: string }) {
       )}
       {t.actionError && <ActionError />}
 
-      {/* Tasks without a section */}
-      {renderTasks(unsectioned)}
-      <QuickAdd onAdd={adder(null)} />
-
-      {/* One block per section */}
-      {project.sections.map((section) => (
-        <SectionBlock
-          key={section.id}
-          section={section}
-          taskCount={tasksIn(section.id).length}
-          onRename={(name) => p.renameSection(section.id, name)}
-          onDelete={() => handleDeleteSection(section)}
-        >
-          {renderTasks(tasksIn(section.id))}
-          <QuickAdd onAdd={adder(section.id)} />
-        </SectionBlock>
-      ))}
-
-      {addingSection ? (
-        <div className="mt-8">
-          <InlineNameForm
-            placeholder="Section name"
-            submitLabel="Add section"
-            onSubmit={async (name) => {
-              await p.createSection(name);
-              setAddingSection(false);
-            }}
-            onCancel={() => setAddingSection(false)}
-          />
-        </div>
-      ) : (
-        <button
-          onClick={() => setAddingSection(true)}
-          className="mt-8 flex items-center gap-2 text-sm text-neutral-500 hover:text-red-600"
-        >
-          <Plus size={16} /> Add section
-        </button>
-      )}
-
-      {doneTasks.length > 0 && (
-        <section className="mt-10">
-          <h2 className="mb-2 text-sm font-semibold text-neutral-500">
-            Completed ({doneTasks.length})
-          </h2>
-          {renderTasks(doneTasks)}
-        </section>
-      )}
-    </div>
-  );
-}
-
-interface SectionBlockProps {
-  section: Section;
-  taskCount: number;
-  onRename: (name: string) => Promise<unknown>;
-  onDelete: () => void;
-  children: React.ReactNode;
-}
-
-function SectionBlock({ section, taskCount, onRename, onDelete, children }: SectionBlockProps) {
-  const [editing, setEditing] = useState(false);
-
-  return (
-    <section className="mt-8">
-      <div className="group flex items-center justify-between gap-3 border-b border-neutral-200 pb-2">
-        {editing ? (
-          <InlineNameForm
-            initialValue={section.name}
-            placeholder="Section name"
-            submitLabel="Save"
-            onSubmit={async (name) => {
-              await onRename(name);
-              setEditing(false);
-            }}
-            onCancel={() => setEditing(false)}
-          />
-        ) : (
-          <>
-            <h2 className="min-w-0 truncate text-sm font-semibold">
-              {section.name}
-              <span className="ml-2 font-normal text-neutral-400">{taskCount}</span>
-            </h2>
-            {/* Always visible on small screens (no hover on touch), hover-only on larger ones */}
-            <div className="flex gap-1 text-neutral-500 transition-opacity sm:opacity-0 sm:group-hover:opacity-100">
-              <button
-                onClick={() => setEditing(true)}
-                aria-label="Rename section"
-                className="rounded p-1 hover:bg-neutral-100 hover:text-neutral-900"
-              >
-                <Pencil size={14} />
-              </button>
-              <button
-                onClick={onDelete}
-                aria-label="Delete section"
-                className="rounded p-1 hover:bg-neutral-100 hover:text-red-600"
-              >
-                <Trash2 size={14} />
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-      {children}
-    </section>
+      {mode === "board" ? <ProjectBoard {...content} /> : <ProjectList {...content} />}
+    </PageShell>
   );
 }

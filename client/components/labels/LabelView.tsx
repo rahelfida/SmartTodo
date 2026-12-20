@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Pencil, Tag, Trash2 } from "lucide-react";
-import InlineNameForm from "@/components/ui/InlineNameForm";
+import { PageShell } from "@/components/layout/Page";
 import TaskList from "../tasks/TasList";
 import { TasksError, TasksLoading } from "@/components/tasks/TaskStates";
+import InlineNameForm from "@/components/ui/InlineNameForm";
 import { useLabels } from "@/hooks/useLabels";
 import { getErrorMessage } from "@/lib/api-error";
 import { normalizeLabelName } from "@/lib/labels";
@@ -19,19 +20,18 @@ export default function LabelView({ id }: { id: string }) {
   const [renaming, setRenaming] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
-  if (isLoading) return <TasksLoading />;
-  if (error) return <TasksError onRetry={() => refetch()} />;
+  if (isLoading) return <PageShell><TasksLoading /></PageShell>;
+  if (error) return <PageShell><TasksError onRetry={() => refetch()} /></PageShell>;
 
-  // Someone else's label, a deleted one or a made-up id all look the same: not found
   const label = labels.find((l) => l.id === id);
   if (!label) {
     return (
-      <div>
+      <PageShell>
         <h1 className="mb-2 text-2xl font-bold">Label not found</h1>
-        <Link href="/inbox" className="text-sm text-red-600 hover:underline">
+        <Link href="/inbox" className="text-sm text-brand-600 hover:underline">
           Back to Inbox
         </Link>
-      </div>
+      </PageShell>
     );
   }
 
@@ -50,45 +50,50 @@ export default function LabelView({ id }: { id: string }) {
   }
 
   return (
-    <div>
-      <div className="mb-6 flex items-center justify-between gap-4">
-        {renaming ? (
-          <InlineNameForm
-            initialValue={label.name}
-            placeholder="Label name"
-            submitLabel="Save"
-            onSubmit={async (name) => {
-              await updateLabel(id, { name: normalizeLabelName(name) });
-              setRenaming(false);
-            }}
-            onCancel={() => setRenaming(false)}
-          />
-        ) : (
-          <h1 className="flex min-w-0 items-center gap-2 text-2xl font-bold">
-            <Tag size={22} className="shrink-0" style={{ color: label.color }} />
-            <span className="truncate">{label.name}</span>
-          </h1>
-        )}
+    <PageShell>
+      <header className="mb-8 flex items-end justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <p className="text-sm text-neutral-500">Label</p>
+          {renaming ? (
+            <div className="mt-2 max-w-md">
+              <InlineNameForm
+                initialValue={label.name}
+                placeholder="Label name"
+                submitLabel="Save"
+                onSubmit={async (name) => {
+                  await updateLabel(id, { name: normalizeLabelName(name) });
+                  setRenaming(false);
+                }}
+                onCancel={() => setRenaming(false)}
+              />
+            </div>
+          ) : (
+            <h1 className="mt-1 flex items-center gap-2 text-3xl font-bold tracking-tight text-neutral-900">
+              <Tag size={26} className="shrink-0" style={{ color: label.color }} />
+              <span className="truncate">{label.name}</span>
+            </h1>
+          )}
+        </div>
 
         {!renaming && (
           <div className="flex shrink-0 gap-1 text-neutral-500">
             <button
               onClick={() => setRenaming(true)}
               aria-label="Rename label"
-              className="rounded p-2 hover:bg-neutral-100 hover:text-neutral-900"
+              className="rounded p-2 hover:bg-white hover:text-neutral-900"
             >
               <Pencil size={16} />
             </button>
             <button
               onClick={handleDelete}
               aria-label="Delete label"
-              className="rounded p-2 hover:bg-neutral-100 hover:text-red-600"
+              className="rounded p-2 hover:bg-white hover:text-red-600"
             >
               <Trash2 size={16} />
             </button>
           </div>
         )}
-      </div>
+      </header>
 
       {message && (
         <p role="alert" className="mb-3 rounded-md bg-red-50 px-4 py-2 text-sm text-red-700">
@@ -97,6 +102,6 @@ export default function LabelView({ id }: { id: string }) {
       )}
 
       <TaskList view={view} />
-    </div>
+    </PageShell>
   );
 }

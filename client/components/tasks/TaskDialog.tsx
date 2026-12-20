@@ -17,7 +17,7 @@ import SubtaskSection from "./SubtaskSection";
 
 
 const fieldClass =
-  "w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500 disabled:bg-neutral-100 disabled:text-neutral-500";
+  "w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 disabled:bg-neutral-100 disabled:text-neutral-500";
 const labelClass = "mb-1 block text-xs font-medium text-neutral-600";
 
 export default function TaskDialog({ task, onClose }: { task: Task; onClose: () => void }) {
@@ -278,7 +278,7 @@ export default function TaskDialog({ task, onClose }: { task: Task; onClose: () 
           <button
             type="submit"
             disabled={!title.trim() || saving}
-            className="rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+            className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
           >
             {saving ? "Saving..." : "Save"}
           </button>

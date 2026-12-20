@@ -78,7 +78,7 @@ export default function NameColorForm({
         <button
           type="submit"
           disabled={!name.trim() || submitting}
-          className="rounded bg-red-600 px-3 py-1 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+          className="rounded bg-brand-600 px-3 py-1 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
         >
           {submitting ? "Adding..." : "Add"}
         </button>

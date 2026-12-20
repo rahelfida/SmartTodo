@@ -62,3 +62,15 @@ export function nestTasks(tasks: Task[]): TaskNode[] {
     .filter((t) => !t.parentId || !ids.has(t.parentId))
     .map((t) => ({ task: t, subtasks: children.get(t.id) ?? [] }));
 }
+
+// Splits a project's tasks into: no section, per section, and completed
+export function groupBySection(sections: { id: string }[], nodes: TaskNode[]) {
+  const known = new Set(sections.map((s) => s.id));
+  const open = nodes.filter((n) => !n.task.completedAt);
+  return {
+    // A task pointing at an unknown section (e.g. just deleted) falls back to "no section"
+    unsectioned: open.filter((n) => !n.task.sectionId || !known.has(n.task.sectionId)),
+    inSection: (id: string) => open.filter((n) => n.task.sectionId === id),
+    done: nodes.filter((n) => n.task.completedAt),
+  };
+}
