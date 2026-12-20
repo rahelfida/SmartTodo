@@ -5,7 +5,7 @@ import { TaskQuery } from "./tasks-api";
 export type ViewName = "inbox" | "today" | "upcoming";
 
 export interface TaskView {
-  key: ViewName;
+  key: string;
   getQuery: () => TaskQuery;          // evaluated at fetch time, so "today" is always current
   showCompleted: boolean;
   sort?: (a: Task, b: Task) => number;
@@ -34,3 +34,12 @@ export const views: Record<ViewName, TaskView> = {
     newTask: () => ({ projectId: "inbox", dueDate: null }),
   },
 };
+
+export function projectView(projectId: string): TaskView {
+  return {
+    key: `project-${projectId}`,
+    getQuery: () => ({ projectId, status: "all" }),
+    showCompleted: true,
+    newTask: () => ({ projectId, dueDate: null }),
+  };
+}

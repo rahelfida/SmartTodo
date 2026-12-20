@@ -14,6 +14,7 @@ export interface CreateTaskInput {
   dueDate?: string | null;
   description?: string;
   projectId?: string; // "inbox" or a project id
+  sectionId?: string | null;
 }
 
 export interface UpdateTaskInput {

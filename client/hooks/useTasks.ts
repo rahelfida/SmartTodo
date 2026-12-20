@@ -12,6 +12,7 @@ export function useTasks(view: TaskView) {
   const { user } = useAuth();
   const qc = useQueryClient();
   const userId = user?.id;
+  const projectsKey = ["projects", userId] as const; // sidebar counts depend on tasks
 
   const allKey = ["tasks", userId] as const;            // every task list of this user
   const listKey = [...allKey, view.key] as const;       // just this view
@@ -38,7 +39,12 @@ export function useTasks(view: TaskView) {
 
   const create = useMutation({
     mutationFn: tasksApi.createTask,
-    onSuccess: () => qc.invalidateQueries({ queryKey: allKey }),
+    // create:
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: allKey });
+      qc.invalidateQueries({ queryKey: projectsKey });
+    },
+
   });
 
   const toggle = useMutation({
@@ -53,7 +59,10 @@ export function useTasks(view: TaskView) {
     onError: (_err, _task, ctx) => {
       if (ctx) restore(ctx.snapshot); // the server said no, so put everything back
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: allKey }), // re-sync with the truth
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: allKey });
+      qc.invalidateQueries({ queryKey: projectsKey });
+    },
   });
 
   const remove = useMutation({
@@ -66,7 +75,10 @@ export function useTasks(view: TaskView) {
     onError: (_err, _id, ctx) => {
       if (ctx) restore(ctx.snapshot);
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: allKey }),
+    onSettled: () => {
+  qc.invalidateQueries({ queryKey: allKey });
+  qc.invalidateQueries({ queryKey: projectsKey });
+},
   });
 
   const tasks = query.data ?? [];
