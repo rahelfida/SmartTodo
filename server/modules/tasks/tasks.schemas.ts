@@ -37,6 +37,7 @@ export const listTasksQuerySchema = z.object({
   dueBy: z.string().datetime().optional(),    // due on or before this moment
   dueAfter: z.string().datetime().optional(), // due strictly after this moment
   labelId: z.string().uuid().optional(),
+  parentId: z.string().uuid().optional(),
 });
 
 export { idParamSchema } from "../../utils/schemas";

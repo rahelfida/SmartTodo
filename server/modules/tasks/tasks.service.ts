@@ -66,22 +66,35 @@ export async function listTasks(userId: string, query: ListTasksQuery) {
   const where: Prisma.TaskWhereInput = { userId };
 
   if (query.projectId) where.projectId = await resolveProjectId(userId, query.projectId);
+  if (query.parentId) where.parentId = query.parentId;
   if (query.status === "open") where.completedAt = null;
   if (query.status === "done") where.completedAt = { not: null };
-  if (query.labelId) where.labels = { some: { labelId: query.labelId } };
   if (query.dueBy || query.dueAfter) {
     where.dueDate = {
       ...(query.dueBy ? { lte: query.dueBy } : {}),
       ...(query.dueAfter ? { gt: query.dueAfter } : {}),
     };
   }
+  if (query.labelId) where.labels = { some: { labelId: query.labelId } };
 
-  const tasks = await prisma.task.findMany({
-    where,
-    include: taskInclude,
-    orderBy: [{ position: "asc" }, { createdAt: "asc" }],
-  });
-  return tasks.map(toDto);
+  const matched = await prisma.task.findMany({ where, include: taskInclude });
+
+  // Every top-level task in the result brings ALL of its subtasks along,
+  // whatever their own status or date
+  const parentIds = matched.filter((t) => t.parentId === null).map((t) => t.id);
+  const subtasks = parentIds.length
+    ? await prisma.task.findMany({
+        where: { userId, parentId: { in: parentIds } },
+        include: taskInclude,
+      })
+    : [];
+
+  // A subtask can be in both lists, so de-duplicate by id
+  const byId = new Map([...matched, ...subtasks].map((t) => [t.id, t] as const));
+
+  return [...byId.values()]
+    .sort((a, b) => a.position - b.position || a.createdAt.getTime() - b.createdAt.getTime())
+    .map(toDto);
 }
 
 export async function createTask(userId: string, input: CreateTaskInput) {
