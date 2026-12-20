@@ -36,7 +36,7 @@ export const listTasksQuerySchema = z.object({
   dueAfter: z.string().datetime().optional(), // due strictly after this moment
 });
 
-export const idParamSchema = z.object({ id: z.string().uuid() });
+export { idParamSchema } from "../../utils/schemas";
 
 export type CreateTaskInput = z.infer<typeof createTaskSchema>;
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
